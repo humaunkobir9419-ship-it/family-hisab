@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমাদের পরিবার হিসাব</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #5b6b7c;
+      --primary: #0f6b5b;
+      --primary-hover: #0a4d41;
+      --danger: #b42318;
+      --border: #d7e0de;
+      --soft: #eef5f3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 35, 30, 0.04);
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.5rem;
+      margin-top: 4px;
+    }
+    input, select, button {
+      font: inherit;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    input, select {
+      background: #fff;
+      color: var(--text);
+      min-width: 150px;
+    }
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn.active {
+      outline: 3px solid rgba(15, 107, 91, 0.22);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.94rem;
+    }
+    .hidden { display: none !important; }
+    .msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: var(--soft);
+      border: 1px solid var(--border);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border-color: #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card topbar">
+      <div>
+        <h1 id="appTitle">আমাদের পরিবার হিসাব</h1>
+        <div class="muted" id="sessionInfo">লগইন করা হয়নি</div>
+      </div>
+      <div class="row no-print">
+        <button type="button" class="secondary" id="langBtn">EN</button>
+        <button type="button" class="secondary" id="printBtn">PDF / Print</button>
+        <button type="button" class="danger hidden" id="logoutBtn">লগআউট</button>
+      </div>
+    </div>
+
+    <!-- Auth Card -->
+    <div class="card no-print" id="authCard">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabRegister">রেজিস্ট্রেশন (নতুন সদস্য)</button>
+        <button type="button" class="tab-btn secondary" id="tabLogin">লগইন (এডমিন / সদস্য)</button>
+      </div>
+
+      <div id="registerPanel">
+        <h2>নতুন সদস্য রেজিস্ট্রেশন</h2>
+        <p class="muted">নাম ও ৪ সংখ্যার পিন দিয়ে রিকুয়েস্ট পাঠান। এডমিন অনুমোদন করলে লগইন করতে পারবেন।</p>
+        <div class="row">
+          <input type="text" id="regName" placeholder="আপনার নাম / Your Name" />
+          <input type="password" id="regPin" maxlength="4" inputmode="numeric" placeholder="৪ সংখ্যার পিন (যেমন: 5678)" />
+          <button type="button" id="registerBtn">রিকুয়েস্ট পাঠান</button>
+        </div>
+      </div>
+
+      <div id="loginPanel" class="hidden">
+        <h2>লগইন (এডমিন / সদস্য)</h2>
+        <p class="muted">ডিফল্ট এডমিন: <strong>Md. Humaun Kobir</strong>, পিন: <strong>1234</strong></p>
+        <div class="row">
+          <input type="text" id="loginName" placeholder="নাম / Name" />
+          <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="পিন / PIN" />
+          <button type="button" id="loginBtn">প্রবেশ করুন</button>
+        </div>
+      </div>
+
+      <div class="msg hidden" id="authMsg"></div>
+    </div>
+
+    <!-- App Dashboard -->
+    <div id="appDashboard" class="hidden">
+      <!-- Admin Controls -->
+      <div class="card no-print hidden" id="adminPanel">
+        <h2>এডমিন প্যানেল</h2>
+        <div class="row" style="margin-bottom: 12px;">
+          <input type="url" id="shareLinkInput" style="flex: 1; min-width: 240px;" placeholder="Share Link (যেমন: https://example.netlify.app/)" />
+          <button type="button" id="saveShareBtn">সেভ লিংক</button>
+          <button type="button" class="secondary" id="copyShareBtn">কপি লিংক</button>
+        </div>
+        <div class="row" style="margin-bottom: 14px;">
+          <input type="password" id="newPinInput" maxlength="4" inputmode="numeric" placeholder="নতুন ৪ সংখ্যার পিন" />
+          <button type="button" id="changePinBtn">পিন পরিবর্তন</button>
+        </div>
+        <h3>সদস্য / রিকুয়েস্ট</h3>
+        <div id="membersList"></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card no-print">
+        <div class="topbar">
+          <h2>তারিখ ও সার্চ ফিল্টার</h2>
+          <span class="muted" id="filterCount">দেখানো হচ্ছে 0 / মোট 0 টি এন্ট্রি</span>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <select id="filterYear"><option value="">সব বছর</option></select>
+          <select id="filterMonth">
+            <option value="">সব মাস / All Months</option>
+            <option value="01">01</option><option value="02">02</option><option value="03">03</option>
+            <option value="04">04</option><option value="05">05</option><option value="06">06</option>
+            <option value="07">07</option><option value="08">08</option><option value="09">09</option>
+            <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+          </select>
+          <select id="filterDay">
+            <option value="">সব দিন / All Days</option>
+            <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option>
+            <option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option>
+            <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+            <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+            <option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option>
+            <option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option>
+            <option value="31">31</option>
+          </select>
+          <select id="filterType">
+            <option value="">সব ধরন / All</option>
+            <option value="income">আয় / Income</option>
+            <option value="expense">ব্যয় / Expense</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <input type="text" id="searchInput" style="flex: 1; min-width: 220px;" placeholder="খাত, নোট বা নাম খুঁজুন..." />
+          <button type="button" class="secondary" id="todayBtn">আজকের হিসাব</button>
+          <button type="button" class="secondary" id="resetFilterBtn">সব দেখুন</button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="grid-3" style="margin-bottom: 16px;">
+        <div class="card stat">
+          <span class="muted">মোট আয় (ফিল্টার)</span>
+          <strong id="fIncome">0</strong>
+          <small class="muted" id="allSummary1">সর্বমোট: আয় 0 | ব্যয় 0 | ব্যালেন্স 0</small>
+        </div>
+        <div class="card stat">
+          <span class="muted">মোট ব্যয় (ফিল্টার)</span>
+          <strong id="fExpense">0</strong>
+          <small class="muted" id="allSummary2">সর্বমোট: আয় 0 | ব্যয় 0 | ব্যালেন্স 0</small>
+        </div>
+        <div class="card stat">
+          <span class="muted">ব্যালেন্স (ফিল্টার)</span>
+          <strong id="fBalance">0</strong>
+          <small class="muted" id="allSummary3">সর্বমোট: আয় 0 | ব্যয় 0 | ব্যালেন্স 0</small>
+        </div>
+      </div>
+
+      <!-- New Entry -->
+      <div class="card no-print">
+        <h2>নতুন এন্ট্রি</h2>
+        <div class="row">
+          <input type="date" id="entryDate" />
+          <select id="entryType">
+            <option value="expense">ব্যয় / Expense</option>
+            <option value="income">আয় / Income</option>
+          </select>
+          <input type="text" id="entryCategory" placeholder="খাত (যেমন: বাজার)" />
+          <input type="number" id="entryAmount" min="0" step="any" placeholder="টাকা / Amount" />
+          <input type="text" id="entryNote" placeholder="নোট" />
+          <button type="button" id="saveEntryBtn">সেভ</button>
+        </div>
+      </div>
+
+      <!-- Entries Table -->
+      <div class="card">
+        <h2>লেনদেনের তালিকা</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Member</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th class="no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "family_hisab_v1";
+    const DEFAULT_STATE = {
+      lang: "bn",
+      shareLink: window.location.origin + window.location.pathname,
+      users: [
+        { name: "Md. Humaun Kobir", pin: "1234", role: "admin", approved: true }
+      ],
+      entries: [],
+      session: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : structuredClone(DEFAULT_STATE.users),
+          entries: Array.isArray(parsed.entries) ? parsed.entries : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function showAuthMsg(text) {
+      const el = $("authMsg");
+      el.textContent = text;
+      el.classList.remove("hidden");
+    }
+
+    function setActiveTab(mode) {
+      const isReg = mode === "register";
+      $("registerPanel").classList.toggle("hidden", !isReg);
+      $("loginPanel").classList.toggle("hidden", isReg);
+      $("tabRegister").classList.toggle("secondary", !isReg);
+      $("tabRegister").classList.toggle("active", isReg);
+      $("tabLogin").classList.toggle("secondary", isReg);
+      $("tabLogin").classList.toggle("active", !isReg);
+      $("authMsg").classList.add("hidden");
+    }
+
+    function setDefaultDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      if (!$("entryDate").value) $("entryDate").value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function applyLanguage() {
+      const isEn = state.lang === "en";
+      $("appTitle").textContent = isEn ? "Our Family Accounts" : "আমাদের পরিবার হিসাব";
+      $("langBtn").textContent = isEn ? "বাংলা" : "EN";
+    }
+
+    function renderMembers() {
+      const box = $("membersList");
+      box.innerHTML = "";
+      state.users.forEach((u, idx) => {
+        const div = document.createElement("div");
+        div.className = "row";
+        div.style.marginBottom = "8px";
+
+        const label = document.createElement("span");
+        label.textContent = `${u.name} (${u.role}) `;
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = u.approved ? "Approved" : "Pending";
+        div.append(label, badge);
+
+        if (u.role !== "admin") {
+          if (!u.approved) {
+            const approveBtn = document.createElement("button");
+            approveBtn.type = "button";
+            approveBtn.textContent = "অনুমোদন";
+            approveBtn.addEventListener("click", () => {
+              state.users[idx].approved = true;
+              saveState();
+              renderMembers();
+            });
+            div.appendChild(approveBtn);
+          }
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "danger";
+          delBtn.textContent = "মুছুন";
+          delBtn.addEventListener("click", () => {
+            state.users.splice(idx, 1);
+            saveState();
+            renderMembers();
+          });
+          div.appendChild(delBtn);
+        }
+        box.appendChild(div);
+      });
+    }
+
+    function populateYears() {
+      const years = new Set(state.entries.map((e) => (e.date || "").slice(0, 4)).filter(Boolean));
+      years.add(String(new Date().getFullYear()));
+      const sel = $("filterYear");
+      const current = sel.value;
+      sel.innerHTML = '<option value="">সব বছর</option>';
+      [...years].sort().reverse().forEach((y) => {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        sel.appendChild(opt);
+      });
+      sel.value = current;
+    }
+
+    function renderEntries() {
+      populateYears();
+      const y = $("filterYear").value;
+      const m = $("filterMonth").value;
+      const d = $("filterDay").value;
+      const t = $("filterType").value;
+      const q = ($("searchInput").value || "").trim().toLowerCase();
+
+      const filtered = state.entries.filter((e) => {
+        const [ey, em, ed] = (e.date || "").split("-");
+        if (y && ey !== y) return false;
+        if (m && em !== m) return false;
+        if (d && ed !== d) return false;
+        if (t && e.type !== t) return false;
+        if (q) {
+          const hay = `${e.category} ${e.note} ${e.member}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sum = (list) => {
+        const income = list.filter((x) => x.type === "income").reduce((a, b) => a + Number(b.amount || 0), 0);
+        const expense = list.filter((x) => x.type === "expense").reduce((a, b) => a + Number(b.amount || 0), 0);
+        return { income, expense, balance: income - expense };
+      };
+
+      const f = sum(filtered);
+      const all = sum(state.entries);
+
+      $("fIncome").textContent = f.income.toLocaleString();
+      $("fExpense").textContent = f.expense.toLocaleString();
+      $("fBalance").textContent = f.balance.toLocaleString();
+
+      const allText = `সর্বমোট: আয় ${all.income.toLocaleString()} | ব্যয় ${all.expense.toLocaleString()} | ব্যালেন্স ${all.balance.toLocaleString()}`;
+      $("allSummary1").textContent = allText;
+      $("allSummary2").textContent = allText;
+      $("allSummary3").textContent = allText;
+      $("filterCount").textContent = `দেখানো হচ্ছে ${filtered.length} / মোট ${state.entries.length} টি এন্ট্রি`;
+
+      const tbody = $("entriesBody");
+      tbody.innerHTML = "";
+      filtered.slice().reverse().forEach((e) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${e.date}</td>
+          <td>${e.member}</td>
+          <td>${e.type === "income" ? "আয় / Income" : "ব্যয় / Expense"}</td>
+          <td>${e.category || "-"}</td>
+          <td>${e.note || "-"}</td>
+          <td>${Number(e.amount).toLocaleString()}</td>
+        `;
+        const actionTd = document.createElement("td");
+        actionTd.className = "no-print";
+        const canDelete = state.session && (state.session.role === "admin" || state.session.name === e.member);
+        if (canDelete) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "danger";
+          del.textContent = "Del";
+          del.addEventListener("click", () => {
+            state.entries = state.entries.filter((item) => item.id !== e.id);
+            saveState();
+            renderEntries();
+          });
+          actionTd.appendChild(del);
+        }
+        tr.appendChild(actionTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      applyLanguage();
+      setDefaultDate();
+      const loggedIn = Boolean(state.session);
+      $("authCard").classList.toggle("hidden", loggedIn);
+      $("appDashboard").classList.toggle("hidden", !loggedIn);
+      $("logoutBtn").classList.toggle("hidden", !loggedIn);
+
+      if (loggedIn) {
+        $("sessionInfo").textContent = `লগইন: ${state.session.name} (${state.session.role})`;
+        const isAdmin = state.session.role === "admin";
+        $("adminPanel").classList.toggle("hidden", !isAdmin);
+        if (isAdmin) {
+          $("shareLinkInput").value = state.shareLink || "";
+          renderMembers();
+        }
+        renderEntries();
+      } else {
+        $("sessionInfo").textContent = "লগইন করা হয়নি";
+      }
+    }
+
+    $("tabRegister").addEventListener("click", () => setActiveTab("register"));
+    $("tabLogin").addEventListener("click", () => setActiveTab("login"));
+
+    $("registerBtn").addEventListener("click", () => {
+      const name = $("regName").value.trim();
+      const pin = $("regPin").value.trim();
+      if (!name || !/^\d{4}$/.test(pin)) {
+        return showAuthMsg("নাম এবং ৪ সংখ্যার পিন দিন।");
+      }
+      if (state.users.some((u) => u.name.toLowerCase() === name.toLowerCase())) {
+        return showAuthMsg("এই নামে ইতিমধ্যে একটি অ্যাকাউন্ট বা রিকুয়েস্ট আছে।");
+      }
+      state.users.push({ name, pin, role: "member", approved: false });
+      saveState();
+      $("regName").value = "";
+      $("regPin").value = "";
+      showAuthMsg("রিকুয়েস্ট পাঠানো হয়েছে। এডমিন অনুমোদন করলে লগইন করতে পারবেন।");
+    });
+
+    $("loginBtn").addEventListener("click", () => {
+      const name = $("loginName").value.trim();
+      const pin = $("loginPin").value.trim();
+      const user = state.users.find(
+        (u) => u.name.toLowerCase() === name.toLowerCase() && u.pin === pin
+      );
+      if (!user) return showAuthMsg("নাম বা পিন সঠিক নয়।");
+      if (!user.approved) return showAuthMsg("আপনার অ্যাকাউন্ট এখনো এডমিন অনুমোদন করেননি।");
+      state.session = { name: user.name, role: user.role };
+      saveState();
+      renderAll();
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
+      state.session = null;
+      saveState();
+      renderAll();
+    });
+
+    $("langBtn").addEventListener("click", () => {
+      state.lang = state.lang === "bn" ? "en" : "bn";
+      saveState();
+      applyLanguage();
+    });
+
+    $("printBtn").addEventListener("click", () => window.print());
+
+    $("saveShareBtn").addEventListener("click", () => {
+      state.shareLink = $("shareLinkInput").value.trim();
+      saveState();
+      alert("শেয়ার লিংক সেভ হয়েছে।");
+    });
+
+    $("copyShareBtn").addEventListener("click", async () => {
+      const link = $("shareLinkInput").value.trim() || window.location.href;
+      try {
+        await navigator.clipboard.writeText(link);
+        alert("লিংক কপি হয়েছে।");
+      } catch {
+        alert(link);
+      }
+    });
+
+    $("changePinBtn").addEventListener("click", () => {
+      const newPin = $("newPinInput").value.trim();
+      if (!/^\d{4}$/.test(newPin)) return alert("৪ সংখ্যার পিন দিন।");
+      const admin = state.users.find((u) => u.name === state.session.name);
+      if (admin) {
+        admin.pin = newPin;
+        saveState();
+        $("newPinInput").value = "";
+        alert("পিন পরিবর্তন হয়েছে।");
+      }
+    });
+
+    $("saveEntryBtn").addEventListener("click", () => {
+      const date = $("entryDate").value;
+      const type = $("entryType").value;
+      const category = $("entryCategory").value.trim();
+      const amount = Number($("entryAmount").value);
+      const note = $("entryNote").value.trim();
+      if (!date || !amount || amount <= 0) return alert("তারিখ ও সঠিক টাকার পরিমাণ দিন।");
+      state.entries.push({
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        date,
+        type,
+        category,
+        note,
+        amount,
+        member: state.session.name
+      });
+      saveState();
+      $("entryCategory").value = "";
+      $("entryAmount").value = "";
+      $("entryNote").value = "";
+      renderEntries();
+    });
+
+    ["filterYear", "filterMonth", "filterDay", "filterType", "searchInput"].forEach((id) => {
+      $(id).addEventListener("input", renderEntries);
+      $(id).addEventListener("change", renderEntries);
+    });
+
+    $("todayBtn").addEventListener("click", () => {
+      const now = new Date();
+      $("filterYear").value = String(now.getFullYear());
+      $("filterMonth").value = String(now.getMonth() + 1).padStart(2, "0");
+      $("filterDay").value = String(now.getDate()).padStart(2, "0");
+      renderEntries();
+    });
+
+    $("resetFilterBtn").addEventListener("click", () => {
+      $("filterYear").value = "";
+      $("filterMonth").value = "";
+      $("filterDay").value = "";
+      $("filterType").value = "";
+      $("searchInput").value = "";
+      renderEntries();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
